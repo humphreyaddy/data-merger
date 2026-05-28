@@ -1,0 +1,109 @@
+// parse.js — turn an uploaded file into a normalized table.
+//
+// Output shape for every supported format:
+//   { name: string, headers: string[], rows: Array<Record<string, string>> }
+//
+// CSV / TSV / TXT  -> PapaParse (global `Papa`, loaded from vendor/papaparse.min.js)
+// XLSX / XLS / ODS -> SheetJS  (global `XLSX`, loaded from vendor/xlsx.full.min.js)
+
+const DELIMITED = new Set(['csv', 'tsv', 'txt']);
+const SHEET = new Set(['xlsx', 'xls', 'ods']);
+
+export const ACCEPTED_EXTENSIONS = [...DELIMITED, ...SHEET];
+
+function extensionOf(filename) {
+  const dot = filename.lastIndexOf('.');
+  return dot === -1 ? '' : filename.slice(dot + 1).toLowerCase();
+}
+
+/** Build a clean table from a 2D array whose first row is the header. */
+function tableFromAoA(name, aoa) {
+  const filtered = aoa.filter((r) => r.some((cell) => String(cell ?? '').trim() !== ''));
+  if (filtered.length === 0) {
+    throw new Error(`"${name}" appears to be empty.`);
+  }
+  const rawHeaders = filtered[0].map((h, i) => {
+    const label = String(h ?? '').trim();
+    return label === '' ? `column_${i + 1}` : label;
+  });
+  // De-duplicate header names within a single file so row objects don't collide.
+  const seen = new Map();
+  const headers = rawHeaders.map((h) => {
+    const count = seen.get(h) || 0;
+    seen.set(h, count + 1);
+    return count === 0 ? h : `${h}_${count + 1}`;
+  });
+  const rows = filtered.slice(1).map((r) => {
+    const obj = {};
+    headers.forEach((h, i) => {
+      obj[h] = r[i] == null ? '' : String(r[i]);
+    });
+    return obj;
+  });
+  return { name, headers, rows };
+}
+
+function parseDelimited(name, text, ext) {
+  const config = {
+    skipEmptyLines: 'greedy',
+    delimiter: ext === 'tsv' ? '\t' : '', // '' lets PapaParse auto-detect
+  };
+  const result = Papa.parse(text, config);
+  if (result.errors && result.errors.length) {
+    const first = result.errors[0];
+    // Row-level issues are common and non-fatal; only abort on a fatal delimiter error.
+    if (first.type === 'Delimiter') {
+      throw new Error(`Could not detect the delimiter in "${name}".`);
+    }
+  }
+  return tableFromAoA(name, result.data);
+}
+
+function parseSheet(name, arrayBuffer) {
+  const wb = XLSX.read(arrayBuffer, { type: 'array' });
+  const firstSheetName = wb.SheetNames[0];
+  if (!firstSheetName) throw new Error(`"${name}" has no worksheets.`);
+  const sheet = wb.Sheets[firstSheetName];
+  const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+  return tableFromAoA(name, aoa);
+}
+
+/**
+ * Read a File/Blob into a normalized table.
+ * @param {File} file
+ * @returns {Promise<{name:string, headers:string[], rows:object[]}>}
+ */
+export function readFile(file) {
+  const ext = extensionOf(file.name);
+  if (!ACCEPTED_EXTENSIONS.includes(ext)) {
+    return Promise.reject(
+      new Error(`"${file.name}" is not a supported type. Use ${ACCEPTED_EXTENSIONS.join(', ')}.`)
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(`Could not read "${file.name}".`));
+    reader.onload = () => {
+      try {
+        if (DELIMITED.has(ext)) {
+          resolve(parseDelimited(file.name, reader.result, ext));
+        } else {
+          resolve(parseSheet(file.name, reader.result));
+        }
+      } catch (err) {
+        reject(err);
+      }
+    };
+    if (DELIMITED.has(ext)) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  });
+}
+
+/** Build a normalized table from an in-memory CSV string (used by the demo data). */
+export function tableFromCsvString(name, csv) {
+  return parseDelimited(name, csv, 'csv');
+}

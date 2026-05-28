@@ -1,0 +1,14 @@
+sample_id,ampicillin,ciprofloxacin,tetracycline
+S004,Susceptible,Susceptible,Susceptible
+S011,Resistant,Susceptible,Resistant
+S002,Susceptible,Susceptible,Susceptible
+S008,Resistant,Resistant,Resistant
+S001,Susceptible,Susceptible,Not found
+S013,Resistant,Resistant,Resistant
+S006,Susceptible,Susceptible,Susceptible
+S012,Resistant,Susceptible,Resistant
+S003,Susceptible,Susceptible,Susceptible
+S009,Resistant,Resistant,Resistant
+S005,Susceptible,Susceptible,Not found
+S010,Susceptible,Susceptible,Susceptible
+S007,Resistant,Susceptible,Resistant

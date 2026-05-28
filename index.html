@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Merger — combine spreadsheets by a shared ID</title>
+  <meta name="description" content="Merge two or more spreadsheets on a shared ID column, right in your browser. Rows are matched by value, not position, so files in different orders still line up." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Libraries are vendored locally: the page makes no external network requests. -->
+  <script src="vendor/papaparse.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Data&nbsp;Merger</h1>
+      <p class="tagline">Combine spreadsheets on a shared ID column — matched by value, not by row order.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <p>
+        Have several spreadsheets that share an identifier (a <code>sample_id</code>, accession, or
+        record number) but whose rows are in different orders? Pasting columns side-by-side
+        misaligns them. This tool matches rows <strong>by the value in the ID column</strong>, so
+        the data always lines up correctly.
+      </p>
+      <p class="privacy">🔒 Everything runs in your browser. Your files are never uploaded anywhere.</p>
+    </section>
+
+    <div id="message-bar" class="message-bar" hidden></div>
+
+    <section aria-labelledby="upload-heading">
+      <h2 id="upload-heading" class="visually-hidden">Upload files</h2>
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Add spreadsheet files">
+        <div class="drop-inner">
+          <span class="drop-icon" aria-hidden="true">＋</span>
+          <p class="drop-title">Drop spreadsheets here, or click to choose files</p>
+          <p class="drop-sub">Supported: <span id="accepted-list"></span></p>
+        </div>
+        <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" hidden />
+      </div>
+
+      <div class="actions-row">
+        <button id="example-btn" class="btn btn-ghost" type="button">Load example data</button>
+        <button id="clear-btn" class="btn btn-ghost" type="button" hidden>Clear all</button>
+      </div>
+    </section>
+
+    <section id="file-list" class="file-list" aria-label="Loaded files"></section>
+
+    <section id="options-panel" class="options-panel" hidden>
+      <h2>Merge options</h2>
+      <fieldset class="join-options">
+        <legend>How should rows be combined?</legend>
+        <label><input type="radio" name="join" value="left" checked /> Keep all rows from the first (base) file</label>
+        <label><input type="radio" name="join" value="inner" /> Keep only rows present in every file</label>
+        <label><input type="radio" name="join" value="outer" /> Keep all rows from all files</label>
+      </fieldset>
+      <fieldset class="toggle-options">
+        <legend>Matching</legend>
+        <label><input type="checkbox" id="opt-trim" checked /> Ignore surrounding spaces in IDs</label>
+        <label><input type="checkbox" id="opt-case" /> Ignore upper/lower case in IDs</label>
+      </fieldset>
+      <div class="merge-actions">
+        <button id="merge-btn" class="btn btn-primary" type="button" disabled>Merge files</button>
+        <span id="merge-hint" class="hint" hidden>Add at least two files to merge.</span>
+      </div>
+    </section>
+
+    <section id="result-section" class="result-section" hidden aria-labelledby="result-heading">
+      <h2 id="result-heading">Merged result</h2>
+      <div id="stats-panel" class="stats-panel"></div>
+      <div class="download-row">
+        <span class="download-label">Download:</span>
+        <button id="dl-csv" class="btn btn-secondary" type="button">CSV</button>
+        <button id="dl-tsv" class="btn btn-secondary" type="button">TSV</button>
+        <button id="dl-xlsx" class="btn btn-secondary" type="button">Excel (.xlsx)</button>
+      </div>
+      <div id="preview-wrap" class="preview-wrap"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Runs entirely in your browser · No data leaves your device · Open source (MIT).</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
