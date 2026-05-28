@@ -203,6 +203,32 @@ main { padding-bottom: 64px; }
   color: var(--text);
 }
 
+/* Key-column QC preview */
+.key-preview { margin-top: 10px; }
+.preview-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: 0.8rem; color: var(--muted); margin-bottom: 6px;
+}
+.preview-head strong { color: var(--text); }
+.preview-count { font-family: var(--mono); font-size: 0.75rem; white-space: nowrap; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 2px 7px;
+  max-width: 100%;
+}
+.chip-more { background: transparent; color: var(--muted); border-style: dashed; }
+.chip-empty { color: var(--muted); font-style: italic; }
+.qc-flags { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; }
+.qc-flag { font-size: 0.76rem; font-weight: 600; }
+.qc-flag.ok { color: var(--teal); }
+.qc-flag.warn { color: var(--warn-text); }
+
 /* Options */
 .options-panel {
   border: 1px solid var(--border);

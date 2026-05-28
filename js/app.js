@@ -125,6 +125,7 @@ function renderFileCards() {
         Match on column:
         <select data-key="${t.id}">${select}</select>
       </label>
+      <div class="key-preview" id="preview-${t.id}"></div>
     `;
     fileList.appendChild(card);
   });
@@ -133,8 +134,69 @@ function renderFileCards() {
     btn.addEventListener('click', () => removeTable(Number(btn.dataset.remove)));
   });
   fileList.querySelectorAll('[data-key]').forEach((sel) => {
-    sel.addEventListener('change', () => setKeyColumn(Number(sel.dataset.key), sel.value));
+    sel.addEventListener('change', () => {
+      setKeyColumn(Number(sel.dataset.key), sel.value);
+      renderKeyPreview(Number(sel.dataset.key));
+    });
   });
+
+  tables.forEach((t) => renderKeyPreview(t.id));
+}
+
+const PREVIEW_VALUE_COUNT = 6;
+
+// Compute a quick QC summary of the selected key column: a few sample values,
+// how many are unique, and how many are blank. Lets the user confirm they
+// picked a sensible column to match on before merging.
+function keyStats(table) {
+  const total = table.rows.length;
+  const seen = new Set();
+  const samples = [];
+  let blanks = 0;
+  for (const row of table.rows) {
+    const raw = row[table.keyColumn];
+    const value = raw == null ? '' : String(raw).trim();
+    if (value === '') {
+      blanks += 1;
+      continue;
+    }
+    if (!seen.has(value)) {
+      seen.add(value);
+      if (samples.length < PREVIEW_VALUE_COUNT) samples.push(value);
+    }
+  }
+  return { total, unique: seen.size, blanks, samples };
+}
+
+function renderKeyPreview(id) {
+  const target = document.getElementById(`preview-${id}`);
+  const table = tables.find((t) => t.id === id);
+  if (!target || !table) return;
+
+  const { total, unique, blanks, samples } = keyStats(table);
+  const chips = samples
+    .map((v) => `<span class="chip">${escapeHtml(v.length > 28 ? `${v.slice(0, 27)}…` : v)}</span>`)
+    .join('');
+  const more = unique > samples.length ? `<span class="chip chip-more">+${unique - samples.length} more</span>` : '';
+
+  const flags = [];
+  if (unique < total - blanks) {
+    flags.push(`<span class="qc-flag warn">⚠ ${total - blanks - unique} duplicate value(s)</span>`);
+  }
+  if (blanks > 0) {
+    flags.push(`<span class="qc-flag warn">⚠ ${blanks} blank</span>`);
+  }
+  if (flags.length === 0 && total > 0) {
+    flags.push('<span class="qc-flag ok">✓ all values unique</span>');
+  }
+
+  target.innerHTML = `
+    <div class="preview-head">Values in <strong>${escapeHtml(table.keyColumn)}</strong>
+      <span class="preview-count">${unique} unique / ${total} rows</span>
+    </div>
+    <div class="chip-row">${chips || '<span class="chip chip-empty">no values</span>'}${more}</div>
+    <div class="qc-flags">${flags.join('')}</div>
+  `;
 }
 
 // --- Merge ---
