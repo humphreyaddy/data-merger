@@ -1,0 +1,3 @@
+# Third-party minified libraries: their character tables contain soft hyphens,
+# zero-width and private-use characters on purpose. Do not strip them.
+vendor/*
