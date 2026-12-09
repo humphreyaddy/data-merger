@@ -2,15 +2,22 @@
 
 import { readFile, tableFromCsvString, ACCEPTED_EXTENSIONS } from './parse.js';
 import { mergeTables } from './merge.js';
+import { rankColumns, defaultKey } from './keys.js';
 import { downloadCSV, downloadTSV, downloadXLSX } from './export.js';
 import { SAMPLE_FILES } from './samples.js';
 
 const PREVIEW_ROW_LIMIT = 50;
 
 // --- State (kept minimal; tables are replaced, never mutated in place) ---
-let tables = []; // { id, name, headers, rows, keyColumn }
+// A table is { id, name, headers, rows, keyColumn, selected, book }. `book` is null
+// for a plain file, or { id, name, emptySheets } shared by the sheets of one
+// multi-sheet workbook. Only selected (ticked) tables take part in a merge.
+// `keyPinned` is set once the user picks a match column by hand.
+let tables = [];
 let lastMerge = null; // { headers, rows, stats }
 let nextId = 1;
+
+const activeTables = () => tables.filter((t) => t.selected);
 
 // --- Element references ---
 const el = (id) => document.getElementById(id);
@@ -38,21 +45,10 @@ function clearMessage() {
 }
 
 // --- Key-column auto-detection ---
-function commonColumns() {
-  if (tables.length === 0) return [];
-  return tables[0].headers.filter((h) => tables.every((t) => t.headers.includes(h)));
-}
-
-function defaultKeyFor(table) {
-  const shared = commonColumns();
-  const preferred = shared.find((h) => /(^|[^a-z])id($|[^a-z])|sample|genome|accession|key/i.test(h));
-  if (preferred && table.headers.includes(preferred)) return preferred;
-  if (shared.length && table.headers.includes(shared[0])) return shared[0];
-  return table.headers[0];
-}
-
+// Re-guess match columns from the ticked tables, leaving alone any the user chose by hand.
 function refreshDefaultKeys() {
-  tables = tables.map((t) => ({ ...t, keyColumn: defaultKeyFor(t) }));
+  const ranked = rankColumns(activeTables());
+  tables = tables.map((t) => (t.keyPinned ? t : { ...t, keyColumn: defaultKey(t, ranked) }));
 }
 
 // --- Adding files ---
@@ -60,8 +56,13 @@ async function addFiles(fileObjs) {
   clearMessage();
   for (const file of fileObjs) {
     try {
-      const table = await readFile(file);
-      tables = [...tables, { id: nextId++, ...table, keyColumn: table.headers[0] }];
+      const { tables: parsed, emptySheets } = await readFile(file);
+      // A workbook with several data sheets gets a tick list; each sheet is its own table.
+      const book = parsed.length > 1 ? { id: nextId++, name: file.name, emptySheets } : null;
+      tables = [
+        ...tables,
+        ...parsed.map((t) => ({ id: nextId++, ...t, keyColumn: t.headers[0], selected: true, book })),
+      ];
     } catch (err) {
       showMessage(err.message);
     }
@@ -72,14 +73,14 @@ async function addFiles(fileObjs) {
 
 function addTables(rawTables) {
   for (const t of rawTables) {
-    tables = [...tables, { id: nextId++, ...t, keyColumn: t.headers[0] }];
+    tables = [...tables, { id: nextId++, ...t, keyColumn: t.headers[0], selected: true, book: null }];
   }
   refreshDefaultKeys();
   render();
 }
 
-function removeTable(id) {
-  tables = tables.filter((t) => t.id !== id);
+function removeTables(shouldRemove) {
+  tables = tables.filter((t) => !shouldRemove(t));
   refreshDefaultKeys();
   if (tables.length === 0) {
     resultSection.hidden = true;
@@ -88,23 +89,76 @@ function removeTable(id) {
   render();
 }
 
+function setSelected(id, selected) {
+  tables = tables.map((t) => (t.id === id ? { ...t, selected } : t));
+  refreshDefaultKeys();
+  // The merged result on screen no longer matches what is ticked.
+  resultSection.hidden = true;
+  lastMerge = null;
+  render();
+}
+
+function removeTable(id) {
+  const isSheet = Boolean(tables.find((t) => t.id === id)?.book);
+  // A workbook sheet is only unticked, so it stays in the tick list and can be added back.
+  if (isSheet) setSelected(id, false);
+  else removeTables((t) => t.id === id);
+}
+
 function setKeyColumn(id, column) {
-  tables = tables.map((t) => (t.id === id ? { ...t, keyColumn: column } : t));
+  tables = tables.map((t) => (t.id === id ? { ...t, keyColumn: column, keyPinned: true } : t));
 }
 
 // --- Rendering ---
 function render() {
   renderFileCards();
-  const ready = tables.length >= 2;
+  const ready = activeTables().length >= 2;
   optionsPanel.hidden = tables.length === 0;
   mergeBtn.disabled = !ready;
   clearBtn.hidden = tables.length === 0;
   el('merge-hint').hidden = tables.length === 0 || ready;
 }
 
+// Tick list for one multi-sheet workbook: choose which of its sheets to merge.
+function sheetPickerCard(book) {
+  const sheets = tables.filter((t) => t.book?.id === book.id);
+  const boxes = sheets
+    .map((t) => `
+      <label>
+        <input type="checkbox" data-sheet="${t.id}"${t.selected ? ' checked' : ''} />
+        ${escapeHtml(t.sheetName)}
+        <span class="file-meta">${t.rows.length} rows × ${t.headers.length} columns</span>
+      </label>`)
+    .join('');
+  const skipped = book.emptySheets.length
+    ? `<div class="file-meta">Sheets with no data skipped: ${book.emptySheets.map(escapeHtml).join(', ')}</div>`
+    : '';
+
+  const card = document.createElement('div');
+  card.className = 'file-card sheet-picker';
+  card.innerHTML = `
+    <div class="file-card-head">
+      <div>
+        <div class="file-name">${escapeHtml(book.name)}</div>
+        <div class="file-meta">${sheets.length} sheets with data. Tick the ones to merge.</div>
+      </div>
+      <button class="icon-btn" data-remove-book="${book.id}" aria-label="Remove ${escapeHtml(book.name)}">×</button>
+    </div>
+    <fieldset class="sheet-list">
+      <legend class="visually-hidden">Sheets in ${escapeHtml(book.name)}</legend>
+      ${boxes}
+    </fieldset>
+    ${skipped}
+  `;
+  return card;
+}
+
 function renderFileCards() {
   fileList.innerHTML = '';
-  tables.forEach((t, idx) => {
+  const books = new Map(tables.filter((t) => t.book).map((t) => [t.book.id, t.book]));
+  books.forEach((book) => fileList.appendChild(sheetPickerCard(book)));
+
+  activeTables().forEach((t, idx) => {
     const card = document.createElement('div');
     card.className = 'file-card';
 
@@ -119,7 +173,7 @@ function renderFileCards() {
           <div class="file-name">${escapeHtml(t.name)} ${badge}</div>
           <div class="file-meta">${t.rows.length} rows × ${t.headers.length} columns</div>
         </div>
-        <button class="icon-btn" data-remove="${t.id}" aria-label="Remove ${escapeHtml(t.name)}">×</button>
+        <button class="icon-btn" data-remove="${t.id}" aria-label="${t.book ? 'Untick' : 'Remove'} ${escapeHtml(t.name)}">×</button>
       </div>
       <label class="key-label">
         Match on column:
@@ -131,7 +185,22 @@ function renderFileCards() {
   });
 
   fileList.querySelectorAll('[data-remove]').forEach((btn) => {
-    btn.addEventListener('click', () => removeTable(Number(btn.dataset.remove)));
+    btn.addEventListener('click', () => {
+      removeTable(Number(btn.dataset.remove));
+      // An unticked sheet's card is gone; move keyboard focus to its box in the tick list.
+      fileList.querySelector(`[data-sheet="${btn.dataset.remove}"]`)?.focus();
+    });
+  });
+  fileList.querySelectorAll('[data-remove-book]').forEach((btn) => {
+    const bookId = Number(btn.dataset.removeBook);
+    btn.addEventListener('click', () => removeTables((t) => t.book?.id === bookId));
+  });
+  fileList.querySelectorAll('[data-sheet]').forEach((box) => {
+    box.addEventListener('change', () => {
+      setSelected(Number(box.dataset.sheet), box.checked);
+      // The list was redrawn; put keyboard focus back on the box just used.
+      fileList.querySelector(`[data-sheet="${box.dataset.sheet}"]`)?.focus();
+    });
   });
   fileList.querySelectorAll('[data-key]').forEach((sel) => {
     sel.addEventListener('change', () => {
@@ -140,7 +209,7 @@ function renderFileCards() {
     });
   });
 
-  tables.forEach((t) => renderKeyPreview(t.id));
+  activeTables().forEach((t) => renderKeyPreview(t.id));
 }
 
 const PREVIEW_VALUE_COUNT = 6;
@@ -211,7 +280,7 @@ function currentOptions() {
 function doMerge() {
   clearMessage();
   try {
-    lastMerge = mergeTables(tables, currentOptions());
+    lastMerge = mergeTables(activeTables(), currentOptions());
     renderResult(lastMerge);
     resultSection.hidden = false;
     resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });

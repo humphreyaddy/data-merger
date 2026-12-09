@@ -229,6 +229,15 @@ main { padding-bottom: 64px; }
 .qc-flag.ok { color: var(--teal); }
 .qc-flag.warn { color: var(--warn-text); }
 
+/* Sheet tick list for multi-sheet workbooks */
+.sheet-picker { grid-column: 1 / -1; background: var(--surface); }
+.sheet-list {
+  border: none; padding: 0; margin: 10px 0 6px;
+  display: flex; flex-wrap: wrap; gap: 6px 24px;
+}
+.sheet-list label { display: inline-flex; align-items: baseline; gap: 6px; cursor: pointer; }
+.sheet-list input { accent-color: var(--primary); }
+
 /* Options */
 .options-panel {
   border: 1px solid var(--border);

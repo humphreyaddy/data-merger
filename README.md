@@ -22,6 +22,8 @@ do. This tool gives you that, with a point-and-click interface — no code requi
 
 - Merge **many files at once** on a shared key column.
 - Supported formats: **CSV, TSV, TXT, XLSX, XLS, ODS**.
+- **Multi-sheet workbooks:** when a workbook has data on several sheets, choose which sheets to
+  merge from a tick list. Each ticked sheet is treated like its own file.
 - Automatic key-column detection (e.g. `sample_id`, `Genome ID`), overridable per file.
 - Three join modes:
   - Keep all rows from the first (base) file *(left join)*
@@ -38,6 +40,7 @@ do. This tool gives you that, with a point-and-click interface — no code requi
 
 1. Open the [live app](https://humphreyaddy.github.io/data-merger/).
 2. Drop in two or more spreadsheets (or click **Load example data** to try it instantly).
+   If an Excel workbook has several sheets, tick the ones you want in the list that appears.
 3. For each file, confirm the **column to match on** (the shared ID).
 4. Choose a join mode and press **Merge files**.
 5. Review the preview and match summary, then **download** the merged file.
@@ -67,18 +70,26 @@ python3 -m http.server 8000
 
 (ES modules require `http://`, so opening `index.html` directly via `file://` will not work.)
 
+To run the checks (Node 22.7 or newer, nothing to install):
+
+```bash
+node --test
+```
+
 ## Project structure
 
 ```
 index.html        # page layout
 css/styles.css    # styling
-js/parse.js       # read CSV/TSV/XLSX/XLS/ODS into a normalized table
+js/parse.js       # read CSV/TSV/XLSX/XLS/ODS into normalized tables (one per sheet)
+js/keys.js        # guess which column each table is matched on
 js/merge.js       # the key-based join (core logic)
 js/export.js      # download as CSV/TSV/XLSX
 js/app.js         # UI orchestration
 js/samples.js     # embedded example datasets
 vendor/           # bundled PapaParse + SheetJS (no CDN at runtime)
 data/             # example CSVs
+tests/            # checks for workbook reading (node --test)
 ```
 
 ## Built with
