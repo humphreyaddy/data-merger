@@ -3,88 +3,212 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Merger — combine spreadsheets by a shared ID</title>
+  <title>Data Merger: combine spreadsheets by a shared ID</title>
   <meta name="description" content="Merge two or more spreadsheets on a shared ID column, right in your browser. Rows are matched by value, not position, so files in different orders still line up." />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 7.6 17.5 16.4M6.5 16.4 17.5 7.6' fill='none' stroke='%230f3a3b' stroke-width='1.8'/%3E%3Cg fill='%230f3a3b'%3E%3Ccircle cx='5' cy='6.5' r='2.6'/%3E%3Ccircle cx='5' cy='17.5' r='2.6'/%3E%3Ccircle cx='19' cy='6.5' r='2.6'/%3E%3Ccircle cx='19' cy='17.5' r='2.6'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/look-d.css" />
+  <link rel="stylesheet" href="css/look-d-work.css" />
+  <script>
+    // Light or dark, set before the page paints. A saved choice wins; otherwise follow the device.
+    let savedTheme = null;
+    try {
+      savedTheme = localStorage.getItem('dm-theme');
+    } catch (err) {
+      // storage is blocked (private window): follow the device
+    }
+    document.documentElement.dataset.theme =
+      savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
   <!-- Libraries are vendored locally: the page makes no external network requests. -->
   <script src="vendor/papaparse.min.js"></script>
   <script src="vendor/xlsx.full.min.js"></script>
 </head>
-<body>
+<body data-state="empty">
   <header class="site-header">
     <div class="wrap">
-      <h1>Data&nbsp;Merger</h1>
-      <p class="tagline">Combine spreadsheets on a shared ID column — matched by value, not by row order.</p>
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.5 7.6 17.5 16.4M6.5 16.4 17.5 7.6" />
+          <circle cx="5" cy="6.5" r="2.25" /><circle cx="5" cy="17.5" r="2.25" />
+          <circle cx="19" cy="6.5" r="2.25" /><circle cx="19" cy="17.5" r="2.25" />
+        </svg>
+        <h1>Data Merger</h1>
+      </div>
+      <ol class="steps" aria-label="Progress">
+        <li><span class="step-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span><span>Add</span></li>
+        <li><span class="step-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span><span>Match</span></li>
+        <li><span class="step-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span><span>Merge</span></li>
+        <li><span class="step-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span><span>Download</span></li>
+      </ol>
+      <p class="privacy">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></svg>
+        <span>Files stay on this device</span>
+      </p>
+      <button id="theme-btn" class="icon-btn theme-btn" type="button" aria-label="Switch to dark theme">
+        <svg class="icon moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 11.5A6.5 6.5 0 0 1 8.5 4a6.5 6.5 0 1 0 7.5 7.5z" /></svg>
+        <svg class="icon sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2" /><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9 6 6M14 14l1.1 1.1M4.9 15.1 6 14M14 6l1.1-1.1" /></svg>
+      </button>
     </div>
   </header>
 
   <main class="wrap">
     <section class="intro">
-      <p>
-        Have several spreadsheets that share an identifier (a <code>sample_id</code>, accession, or
-        record number) but whose rows are in different orders? Pasting columns side-by-side
-        misaligns them. This tool matches rows <strong>by the value in the ID column</strong>, so
-        the data always lines up correctly.
+      <p class="tagline"><span>Combine spreadsheets on a shared ID column.</span> <span>Rows are matched by value, not by row order.</span></p>
+      <p class="intro-text">
+        Customer numbers, student IDs, order numbers, sample IDs: if your files share one, their
+        rows can be lined up, whatever order they are in.
       </p>
-      <p class="privacy">🔒 Everything runs in your browser. Your files are never uploaded anywhere.</p>
     </section>
 
-    <div id="message-bar" class="message-bar" hidden></div>
+    <div id="message-bar" class="message-bar" role="status" hidden></div>
 
-    <section aria-labelledby="upload-heading">
-      <h2 id="upload-heading" class="visually-hidden">Upload files</h2>
-      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Add spreadsheet files">
-        <div class="drop-inner">
-          <span class="drop-icon" aria-hidden="true">＋</span>
-          <p class="drop-title">Drop spreadsheets here, or click to choose files</p>
-          <p class="drop-sub">Supported: <span id="accepted-list"></span></p>
+    <!-- Two panes: your files on the left; how they line up, the merge choices and the merged table on the right. -->
+    <div class="pane pane-files">
+      <section class="stage stage-add" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">Add your tables</h2>
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Add spreadsheet files">
+          <svg class="drop-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V4.5M6.5 8 10 4.5 13.5 8" /><path d="M4 12.5V15a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2.5" /></svg>
+          <div class="drop-text">
+            <p class="drop-title">Drop spreadsheets here, or click to choose files</p>
+            <p class="drop-sub">Several files, or one Excel workbook with several sheets.</p>
+            <p class="drop-sub">Supported: <span id="accepted-list"></span></p>
+          </div>
+          <span class="drop-cta" aria-hidden="true">Choose files</span>
+          <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" hidden />
         </div>
-        <input id="file-input" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" hidden />
-      </div>
+        <div class="actions-row">
+          <span class="examples-label">Try an example</span>
+          <button id="example-staff-btn" class="btn btn-ghost" type="button">Staff records</button>
+          <button id="example-btn" class="btn btn-ghost" type="button">Lab samples</button>
+          <button id="example-book-btn" class="btn btn-ghost" type="button">Workbook with sheets</button>
+          <button id="example-style-btn" class="btn btn-ghost" type="button">IDs written three ways</button>
+          <button id="clear-btn" class="btn btn-ghost" type="button" hidden>Clear all</button>
+        </div>
+      </section>
 
-      <div class="actions-row">
-        <button id="example-btn" class="btn btn-ghost" type="button">Load example data</button>
-        <button id="clear-btn" class="btn btn-ghost" type="button" hidden>Clear all</button>
-      </div>
-    </section>
+      <section id="match-stage" class="stage stage-match" aria-labelledby="match-heading" hidden>
+        <h2 id="match-heading">Check the match column</h2>
+        <p class="stage-help">Each table needs the column that holds the shared ID. The first table is the base: its rows set the order.</p>
+        <div id="file-list" class="file-list"></div>
+      </section>
+    </div>
 
-    <section id="file-list" class="file-list" aria-label="Loaded files"></section>
-
-    <section id="options-panel" class="options-panel" hidden>
-      <h2>Merge options</h2>
-      <fieldset class="join-options">
-        <legend>How should rows be combined?</legend>
-        <label><input type="radio" name="join" value="left" checked /> Keep all rows from the first (base) file</label>
-        <label><input type="radio" name="join" value="inner" /> Keep only rows present in every file</label>
-        <label><input type="radio" name="join" value="outer" /> Keep all rows from all files</label>
-      </fieldset>
-      <fieldset class="toggle-options">
-        <legend>Matching</legend>
-        <label><input type="checkbox" id="opt-trim" checked /> Ignore surrounding spaces in IDs</label>
-        <label><input type="checkbox" id="opt-case" /> Ignore upper/lower case in IDs</label>
-      </fieldset>
-      <div class="merge-actions">
-        <button id="merge-btn" class="btn btn-primary" type="button" disabled>Merge files</button>
-        <span id="merge-hint" class="hint" hidden>Add at least two files, or tick at least two sheets, to merge.</span>
+    <!-- The opening demo. The picture is for the eye; the sentence under it says the same in words. -->
+    <figure id="demo" class="demo" data-view="side">
+      <!-- the picture plays by itself, so the caption tells the whole story to anyone who cannot watch it -->
+      <figcaption class="visually-hidden">An animation with made-up staff records: two files and the table they make. Pasted side by side, every row of that table mixes two people: Ama is shown with Sofia's pay grade. Matched by staff_id, each row finds its partner, whatever order the files are in, and the table lists each person's staff ID, name and own pay grade.</figcaption>
+      <div class="demo-steps">
+        <span class="demo-step" aria-hidden="true">Pasted side by side</span>
+        <span class="demo-step" aria-hidden="true">Matched by ID</span>
+        <button id="demo-toggle" class="icon-btn demo-toggle" type="button" aria-label="Pause the animation">
+          <svg class="icon pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10" /></svg>
+          <svg class="icon play" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5v10l8-5z" /></svg>
+        </button>
       </div>
-    </section>
-
-    <section id="result-section" class="result-section" hidden aria-labelledby="result-heading">
-      <h2 id="result-heading">Merged result</h2>
-      <div id="stats-panel" class="stats-panel"></div>
-      <div class="download-row">
-        <span class="download-label">Download:</span>
-        <button id="dl-csv" class="btn btn-secondary" type="button">CSV</button>
-        <button id="dl-tsv" class="btn btn-secondary" type="button">TSV</button>
-        <button id="dl-xlsx" class="btn btn-secondary" type="button">Excel (.xlsx)</button>
+      <div class="demo-stage" aria-hidden="true">
+        <div class="demo-table" data-src="0">
+          <p class="demo-file"><span class="src-dot" data-letter="a"></span>staff.csv</p>
+          <div class="demo-head"><span>staff_id</span><span>name</span></div>
+          <div class="demo-row"><span>EMP-0731</span><span>Ama</span></div>
+          <div class="demo-row"><span>EMP-0852</span><span>Liam</span></div>
+          <div class="demo-row"><span>EMP-0964</span><span>Sofia</span></div>
+        </div>
+        <div class="demo-table demo-moving" data-src="1">
+          <p class="demo-file"><span class="src-dot" data-letter="b"></span>payroll.csv</p>
+          <div class="demo-head"><span>staff_id</span><span>pay grade</span></div>
+          <div class="demo-row"><span>EMP-0964</span><span>Grade 7</span></div>
+          <div class="demo-row"><span>EMP-0731</span><span>Grade 5</span></div>
+          <div class="demo-row"><span>EMP-0852</span><span>Grade 6</span></div>
+        </div>
+        <p class="demo-join">What you get</p>
+        <!-- the end product: the pay grade column is built like payroll.csv above, so its rows move in step with it -->
+        <div class="demo-result">
+          <div data-src="0">
+            <p class="demo-file"><span class="src-dot" data-letter="a"></span>staff.csv</p>
+            <div class="demo-head"><span>staff_id</span><span>name</span></div>
+            <div class="demo-row"><span>EMP-0731</span><span>Ama</span></div>
+            <div class="demo-row"><span>EMP-0852</span><span>Liam</span></div>
+            <div class="demo-row"><span>EMP-0964</span><span>Sofia</span></div>
+          </div>
+          <div class="demo-moving" data-src="1">
+            <p class="demo-file"><span class="src-dot" data-letter="b"></span>payroll.csv</p>
+            <div class="demo-head"><span>pay grade</span></div>
+            <div class="demo-row"><span>Grade 7</span></div>
+            <div class="demo-row"><span>Grade 5</span></div>
+            <div class="demo-row"><span>Grade 6</span></div>
+          </div>
+          <div class="demo-marks">
+            <span><svg class="icon alert" viewBox="0 0 20 20"><path d="M10 3.5l7 12.5H3z" /><path d="M10 8.5v3.5M10 14.4v.2" /></svg><svg class="icon check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span>
+            <span><svg class="icon alert" viewBox="0 0 20 20"><path d="M10 3.5l7 12.5H3z" /><path d="M10 8.5v3.5M10 14.4v.2" /></svg><svg class="icon check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span>
+            <span><svg class="icon alert" viewBox="0 0 20 20"><path d="M10 3.5l7 12.5H3z" /><path d="M10 8.5v3.5M10 14.4v.2" /></svg><svg class="icon check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span>
+          </div>
+        </div>
       </div>
-      <div id="preview-wrap" class="preview-wrap"></div>
-    </section>
+      <p class="demo-verdict" aria-hidden="true">
+        <span data-for="side">Pasted side by side, every row mixes two people: Ama is shown with Sofia's pay grade.</span>
+        <span data-for="matched">Matched by staff_id, each row finds its partner, whatever order the files are in.</span>
+      </p>
+    </figure>
+
+    <div class="pane pane-work">
+      <section id="check-stage" class="stage stage-check" aria-labelledby="check-heading" hidden>
+        <h2 id="check-heading" tabindex="-1">How your files line up</h2>
+        <div id="join-map" class="join-map"></div>
+        <div id="match-check" class="match-check"></div>
+      </section>
+
+      <section id="options-panel" class="stage stage-merge options-panel" aria-labelledby="merge-heading" hidden>
+        <h2 id="merge-heading">Choose how to merge</h2>
+        <div class="option-groups">
+          <fieldset class="join-options">
+            <legend>How should rows be combined?</legend>
+            <label><input type="radio" name="join" value="left" checked /> Keep all rows from the first (base) file</label>
+            <label><input type="radio" name="join" value="inner" /> Keep only rows present in every file</label>
+            <label><input type="radio" name="join" value="outer" /> Keep all rows from all files</label>
+          </fieldset>
+          <fieldset class="toggle-options">
+            <legend>Matching</legend>
+            <label><input type="checkbox" id="opt-trim" checked /> Ignore surrounding spaces in IDs</label>
+            <label><input type="checkbox" id="opt-case" /> Ignore upper/lower case in IDs</label>
+            <label><input type="checkbox" id="opt-zeros" /> Ignore leading zeros (007 matches 7)</label>
+            <label><input type="checkbox" id="opt-punct" /> Ignore dashes, dots and spaces inside IDs</label>
+            <label><input type="checkbox" id="opt-letters" /> Ignore where the letter sits (1A matches A1)</label>
+            <label><input type="checkbox" id="opt-digits" /> Compare the numbers only (A1 matches 1)</label>
+          </fieldset>
+        </div>
+        <div class="merge-actions">
+          <button id="merge-btn" class="btn btn-primary" type="button" disabled>Merge files</button>
+          <span id="merge-hint" class="hint" hidden>Add at least two files, or tick at least two sheets, to merge.</span>
+        </div>
+      </section>
+
+      <section id="result-section" class="stage stage-result result-section" hidden aria-labelledby="result-heading">
+        <h2 id="result-heading">Merged table</h2>
+        <div id="stats-panel" class="stats-panel"></div>
+        <div class="download-row">
+          <span class="download-label">Download as</span>
+          <button id="dl-csv" class="btn btn-secondary" type="button">CSV</button>
+          <button id="dl-tsv" class="btn btn-secondary" type="button">TSV</button>
+          <button id="dl-xlsx" class="btn btn-secondary" type="button">Excel (.xlsx)</button>
+        </div>
+        <div class="table-tools">
+          <label class="search">
+            <span class="visually-hidden">Search the merged table</span>
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5" /><path d="M13 13l3.5 3.5" /></svg>
+            <input id="table-search" type="search" placeholder="Search rows" autocomplete="off" />
+          </label>
+          <label class="gaps-toggle"><input id="table-gaps" type="checkbox" /> Only rows with gaps</label>
+          <span id="table-count" class="table-count" role="status"></span>
+        </div>
+        <div id="preview-wrap" class="preview-wrap"></div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Runs entirely in your browser · No data leaves your device · Open source (MIT).</p>
+      <p>Runs entirely in your browser. No data leaves your device. Open source (MIT).</p>
     </div>
   </footer>
 

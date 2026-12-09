@@ -11,13 +11,24 @@
 /**
  * Normalize a key value for matching.
  * @param {*} value raw cell value
- * @param {{trim:boolean, caseInsensitive:boolean}} opts
+ * @param {{trim:boolean, caseInsensitive:boolean, ignoreZeros:boolean, ignorePunct:boolean,
+ *   letterOrder:boolean, digitsOnly:boolean}} opts
  * @returns {string} the comparison key
  */
 export function normalizeKey(value, opts) {
   let key = value == null ? '' : String(value);
   if (opts.trim) key = key.trim();
   if (opts.caseInsensitive) key = key.toLowerCase();
+  // a plain decimal such as 1.5 is a value, not an ID with a stray dot, so it keeps its dot
+  if (opts.ignorePunct && !/^\d+\.\d+$/.test(key)) key = key.replace(/[\s\-_./]/g, '');
+  // zeros straight after a dot belong to a decimal (1.05), so they stay
+  if (opts.ignoreZeros) key = key.replace(/(^|[^\d.])0+(?=\d)/g, '$1');
+  // shortcut: handles one number followed by letters (1A), upgrade to compare every letter and
+  // number run when IDs such as 1A2B turn up.
+  if (opts.letterOrder) key = key.replace(/^(\d+)([a-z]+)$/i, '$2$1'); // 1A reads as A1
+  // shortcut: joins every digit in the ID, so A1-2 and A12 both read as 12, upgrade to compare
+  // number runs one by one when IDs hold several numbers. An ID with no digit is kept whole.
+  if (opts.digitsOnly) key = key.replace(/\D/g, '') || key;            // A1 reads as 1
   return key;
 }
 
@@ -80,6 +91,10 @@ export function mergeTables(tables, options) {
   const opts = {
     trim: options.trim !== false,
     caseInsensitive: options.caseInsensitive === true,
+    ignoreZeros: options.ignoreZeros === true,
+    ignorePunct: options.ignorePunct === true,
+    letterOrder: options.letterOrder === true,
+    digitsOnly: options.digitsOnly === true,
   };
   const joinType = options.joinType || 'left';
 
@@ -112,7 +127,8 @@ export function mergeTables(tables, options) {
     if (baseRow) {
       for (const col of base.headers) {
         if (col === base.keyColumn) continue;
-        if (!(col in out)) out[col] = baseRow[col] ?? '';
+        // hasOwn, not `in`: a column named "constructor" must not read Object's own property
+        if (!Object.hasOwn(out, col)) out[col] = baseRow[col] ?? '';
       }
     }
     const norm = normalizeKey(keyValue, opts);

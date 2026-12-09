@@ -1,0 +1,153 @@
+/* Look D: ink and data. Part 2: the workspace.
+   Your files on the left; how they line up, the merge choices and the merged table on the right. */
+
+body:not([data-state="empty"]) main {
+  display: grid; grid-template-columns: minmax(300px, 384px) minmax(0, 1fr);
+  column-gap: 40px; align-items: start; padding-block: 28px 96px;
+}
+.pane { display: block; min-width: 0; }
+.message-bar {
+  grid-column: 1 / -1; margin-bottom: 20px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--sunk);
+}
+body[data-state="empty"] .message-bar { grid-column: 1; margin: 20px 0 0; }
+.message-bar.error {
+  border-color: color-mix(in srgb, var(--error) 40%, var(--paper)); background: var(--error-bg); color: var(--error);
+}
+.pane-files .stage + .stage { margin-top: 28px; }
+.pane-work .stage ~ .stage { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+.stage > h2 { margin-bottom: 12px; }
+
+/* Left: add files, then one card per file */
+body:not([data-state="empty"]) .drop-zone { gap: 10px; padding: 10px 10px 10px 14px; border-radius: 12px; }
+/* the example buttons belong to the opening screen; "Clear all" leads back to it */
+body:not([data-state="empty"]) :is(.drop-icon, .drop-sub, .examples-label, [id^="example-"]) { display: none; }
+body:not([data-state="empty"]) .drop-text { flex-basis: 140px; }
+.stage-result, #check-heading { scroll-margin-top: 100px; } /* clear of the top bar when scrolled to */
+#check-heading { width: fit-content; border-radius: 4px; } /* focus lands here after a fix: the ring hugs the words */
+body:not([data-state="empty"]) .drop-title { font-size: 0.875rem; font-weight: 500; color: var(--ink-soft); }
+.stage-match > h2 { margin-bottom: 4px; }
+.stage-help { margin-bottom: 14px; font-size: 0.875rem; color: var(--ink-soft); }
+.file-list { display: grid; gap: 12px; }
+.file-card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.file-name { font-weight: 650; }
+.badge {
+  padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-size: 0.75rem; font-weight: 550; color: var(--ink-soft);
+}
+.file-meta { margin-top: 2px; font-size: 0.8125rem; color: var(--ink-soft); }
+.key-label { margin-top: 14px; font-size: 0.8125rem; font-weight: 550; color: var(--ink-soft); }
+.key-label select { margin-top: 6px; font-size: 0.9375rem; }
+.key-preview { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.8125rem; }
+.preview-head { color: var(--ink-soft); }
+.preview-head strong { color: var(--ink); }
+.chip-row { margin-top: 8px; gap: 5px; }
+.chip { padding: 2px 8px; border-radius: 6px; background: var(--sunk); font-variant-numeric: tabular-nums; }
+.chip-more, .chip-empty { background: none; color: var(--ink-soft); }
+.qc-flags { margin-top: 10px; font-weight: 550; }
+.sheet-list { margin-top: 12px; gap: 8px 20px; }
+.sheet-list .file-meta { margin: 0; }
+
+/* Right, first: the join map. The first file on top, every other file linked to it. */
+.join-map { margin-top: 14px; }
+.map-base { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-weight: 650; }
+.map-meta { font-size: 0.875rem; font-weight: 400; color: var(--ink-soft); }
+.map-links { max-width: 760px; margin: 0 0 0 0.62em; gap: 0 14px; }
+.map-links li { position: relative; padding: 9px 0 9px 30px; }
+.map-links li::before {
+  content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 50%;
+  border-bottom: 1.5px solid var(--line-strong); border-left: 1.5px solid var(--line-strong);
+}
+.map-links li:last-child::before { border-bottom-left-radius: 10px; }
+.map-links li:not(:last-child)::after {
+  content: ""; position: absolute; top: 50%; bottom: 0; left: 0; border-left: 1.5px solid var(--line-strong);
+}
+.match-bar, .match-bar > span { border-radius: 3px; }
+.match-count { font-size: 0.875rem; font-weight: 550; }
+.stats-panel .match-list { display: none; } /* the join map already says this */
+
+/* The Match check: why an ID found no partner, and the one-click fix */
+.check-lead, .check-title { margin: 0; }
+.check-lead { margin-top: 22px; font-size: 0.9375rem; font-weight: 650; }
+.check-clear { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-weight: 550; }
+.check-file { margin-top: 14px; }
+.check-title { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
+.check-list { margin-top: 8px; padding: 0; border: 1px solid var(--line); border-radius: 12px; list-style: none; }
+.check-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 2px 16px; padding: 12px 14px;
+}
+.check-list li + li { border-top: 1px solid var(--line); }
+.check-what strong { font-weight: 750; }
+.check-eg { grid-column: 1; font-size: 0.875rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.check-list .btn, .check-note { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.check-note { max-width: 24ch; font-size: 0.8125rem; color: var(--ink-soft); text-align: right; }
+.id { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.id mark { padding: 0 2px; border-radius: 3px; background: var(--warn-bg); color: var(--warn); font-weight: 750; }
+
+/* Merge choices */
+.options-panel legend { margin-bottom: 8px; font-weight: 650; }
+.join-options label, .toggle-options label { padding-block: 4px; }
+.merge-actions { margin-top: 22px; }
+.hint { font-size: 0.875rem; color: var(--ink-soft); }
+
+/* The merged table */
+.stage-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: end; }
+.stage-result > h2 { margin: 0; font-size: 1.375rem; letter-spacing: -0.02em; }
+.stats-panel, .table-tools, .preview-wrap { grid-column: 1 / -1; }
+.download-row { grid-column: 2; grid-row: 1; }
+.download-label { font-size: 0.875rem; color: var(--ink-soft); }
+.result-caption { margin-top: 4px; color: var(--ink-soft); }
+.result-caption strong { color: var(--ink); }
+.warnings { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 0.875rem; }
+.warnings ul { margin-top: 4px; padding-left: 18px; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; }
+.search { position: relative; flex: 0 1 280px; }
+.search .icon { position: absolute; top: 50%; left: 11px; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
+.search input { width: 100%; padding: 0 10px 0 34px; }
+.search input::placeholder { color: var(--ink-soft); opacity: 1; }
+.gaps-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.gaps-toggle input { width: 1rem; height: 1rem; margin: 0; }
+.table-count { margin-left: auto; font-size: 0.875rem; color: var(--ink-soft); }
+.preview-wrap { margin-top: 12px; }
+.table-scroll {
+  max-height: min(560px, 70vh); border: 1px solid var(--line); border-radius: 14px;
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+.preview-table { font-size: 0.875rem; }
+.preview-table th, .preview-table td { padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.preview-table thead th { background: var(--sunk); font-weight: 600; }
+.preview-table .group-row th {
+  border-bottom: 0; background: color-mix(in srgb, var(--src) var(--tint), var(--paper)); font-weight: 650;
+  font-variant-numeric: normal; /* tabular figures also widen the dot in a file name */
+}
+.preview-table .group-start:not(:first-child) { border-left: 1px solid var(--line); }
+.preview-table td.key-col { font-weight: 650; }
+.preview-table tbody tr:last-child td { border-bottom: 0; }
+.preview-table tbody tr:hover td { background: var(--sunk); }
+/* an empty cell is hatched, so gaps show at a glance without reading every row */
+.preview-table td.gap { background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px); }
+.preview-table td.no-rows { padding: 28px 14px; color: var(--ink-soft); white-space: normal; }
+.preview-note { margin-top: 10px; font-size: 0.875rem; color: var(--ink-soft); }
+
+@media (max-width: 1100px) {
+  body:not([data-state="empty"]) main { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); column-gap: 28px; }
+}
+@media (max-width: 860px) {
+  body:not([data-state="empty"]) main { grid-template-columns: minmax(0, 1fr); }
+  .pane-work { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .stage-result { grid-template-columns: minmax(0, 1fr); }
+  .download-row { grid-column: 1; grid-row: auto; margin-top: 12px; }
+  .search { flex-basis: 100%; }
+  .table-count { flex-basis: 100%; margin-left: 0; }
+  .check-list li { grid-template-columns: minmax(0, 1fr); }
+  .check-list .btn, .check-note { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; text-align: left; }
+  .map-links li { padding-left: 26px; }
+}
+/* each sheet in a workbook is a tick target, so on a touch screen it gets a finger's height */
+@media (pointer: coarse), (max-width: 640px) {
+  .sheet-list { row-gap: 0; }
+  .sheet-list label { min-height: 44px; }
+}

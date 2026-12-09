@@ -1,0 +1,119 @@
+/* base.css: layout mechanics.
+   Colour, type and page composition live in look-d.css and look-d-work.css (the "Ink and data" look). */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; overflow-x: clip; display: flex; flex-direction: column; }
+main { flex: 1 0 auto; width: 100%; }
+body[data-state="empty"] .tagline span { display: block; }
+h1, h2, p, figure, ul, fieldset { margin: 0; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.wrap { max-width: var(--wrap, 1120px); margin-inline: auto; padding-inline: var(--gutter, 24px); }
+
+/* Icons: one stroke style everywhere */
+.icon, .drop-icon, .brand-mark {
+  flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.brand-mark circle { fill: currentColor; stroke: none; }
+
+/* Source colours: data-src="n" picks the colour of the n-th table in the merge */
+[data-src="0"] { --src: var(--src-0); }
+[data-src="1"] { --src: var(--src-1); }
+[data-src="2"] { --src: var(--src-2); }
+[data-src="3"] { --src: var(--src-3); }
+[data-src="4"] { --src: var(--src-4); }
+[data-src="5"] { --src: var(--src-5); }
+.src-dot {
+  display: inline-block; flex: none; width: 0.7em; height: 0.7em;
+  border-radius: 50%; background: var(--src, currentColor);
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.privacy { display: flex; align-items: center; gap: 8px; }
+
+/* Step 1: add tables */
+.drop-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; cursor: pointer; }
+.drop-text { flex: 1 1 240px; min-width: 0; }
+.drop-title { text-wrap: balance; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Step 2: one card per table */
+.file-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.file-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.icon-btn {
+  display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px; padding: 0; border: 0; background: none;
+}
+.key-label { display: block; }
+.key-label select { display: block; width: 100%; }
+.file-label .src-dot { margin-right: 8px; } /* the marker stays with the first line of a long name */
+.preview-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; }
+.preview-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.preview-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { max-width: 100%; overflow-wrap: anywhere; }
+.qc-flags { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.qc-flag, .match-count { display: inline-flex; align-items: center; gap: 5px; }
+.sheet-list { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.sheet-list label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Step 3: options */
+.option-groups { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px 48px; }
+.join-options label, .toggle-options label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.option-groups input { flex: none; width: 1rem; height: 1rem; margin: 0.22em 0 0; }
+.merge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* Step 4: result */
+.match-list {
+  /* the name takes the room it needs first; the bar gets what is left */
+  list-style: none; padding: 0; display: grid; gap: 6px 14px; max-width: 640px;
+  grid-template-columns: minmax(0, max-content) minmax(72px, 1fr) max-content;
+}
+.match-list li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.match-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.match-bar { height: 6px; overflow: hidden; background: var(--bar-track); }
+.match-bar > span {
+  display: block; height: 100%; background: var(--src, currentColor);
+  transform-origin: left; animation: bar-fill 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes bar-fill { from { transform: scaleX(0); } }
+.match-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.download-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Merged table: both header rows stay put, and so does the ID column */
+.table-scroll { overflow: auto; max-height: 520px; }
+.preview-table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.preview-table th, .preview-table td { text-align: left; white-space: nowrap; }
+.preview-table thead th { position: sticky; top: 0; z-index: 2; }
+.preview-table .group-row th { height: var(--group-row-h, 34px); padding-block: 0; }
+.preview-table .group-row .src-dot { margin-right: 8px; }
+.preview-table thead tr + tr th { top: var(--group-row-h, 34px); }
+.preview-table .key-col { position: sticky; left: 0; z-index: 1; }
+.preview-table thead .key-col { z-index: 3; }
+
+@media (max-width: 640px) {
+  .option-groups { grid-template-columns: minmax(0, 1fr); }
+  /* phone: name, then the count (beside it when there is room), then a full-width bar */
+  .match-list { display: block; }
+  .match-list li { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  .match-list li + li { margin-top: 12px; }
+  .match-bar { flex: 1 1 100%; order: 1; margin-top: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

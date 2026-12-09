@@ -1,0 +1,251 @@
+/* Look D: ink and data. Part 1: colours, type, the top bar and the opening screen.
+   The interface is black, white and grey, so any colour on screen is one of your files
+   (one colour and one letter each) or a result: green for matched, amber for "check this".
+   File colours are the dataviz reference set, validated for both themes. */
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 900; font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #ffffff; --sunk: #f4f4f4; --line: #e4e4e4; --line-strong: #c4c4c4;
+  --ink: #000000; --ink-soft: #5c5c5c;
+  --ok: #006c10; --warn: #8a5300; --warn-bg: #fff6df; --error: #b3261e; --error-bg: #fdecea;
+  --src-0: #257de0; --src-1: #f47230; --src-2: #00b894;
+  --src-3: #f2a600; --src-4: #ee7fac; --src-5: #008a17;
+  --tint: 12%; /* how much of a file's colour shows behind its name */
+  --lift: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 28px -14px rgb(0 0 0 / 0.18);
+  --bar-track: var(--line);
+  --group-row-h: 38px;
+  --wrap: 1360px; --gutter: 32px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sans: "Schibsted Grotesk", system-ui, sans-serif;
+  accent-color: var(--ink); caret-color: var(--ink);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #191919; --sunk: #222222; --line: #2e2e2e; --line-strong: #4a4a4a;
+  --ink: #f2f2f2; --ink-soft: #a3a3a3;
+  --ok: #3fc25a; --warn: #fbb315; --warn-bg: #33270a; --error: #ff8a80; --error-bg: #3a1614;
+  --src-0: #338ced; --src-1: #e76624; --src-2: #00a888;
+  --src-3: #d28e05; --src-4: #e24d8b; --src-5: #0aac23;
+  --tint: 18%;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 32px -16px rgb(0 0 0 / 0.8);
+}
+
+html { background: var(--paper); }
+body {
+  font-family: var(--sans); font-size: 0.9375rem; line-height: 1.5;
+  color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+h2 { font-size: 1.0625rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; }
+code { padding: 1px 6px; border-radius: 5px; background: var(--sunk); font: inherit; font-weight: 550; }
+.ok .icon { color: var(--ok); }
+.warn .icon { color: var(--warn); }
+
+/* File tags: a colour and a letter, so a file is never told apart by colour alone */
+.src-dot {
+  display: inline-grid; place-items: center; width: 1.4em; height: 1.4em;
+  border-radius: 0.34em; vertical-align: -0.28em;
+}
+.src-dot::after {
+  content: attr(data-letter); font-size: 0.74em; font-weight: 750; line-height: 1;
+  text-transform: uppercase; color: #000;
+}
+
+/* Buttons and fields */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper); color: var(--ink);
+  font-weight: 550; line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); background: var(--sunk); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-ghost { border-color: var(--line); }
+.btn-primary {
+  min-height: 46px; padding: 0 24px; border-color: var(--ink); border-radius: 12px;
+  background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 650;
+}
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 80%, var(--paper)); }
+.btn-primary:disabled { border-color: var(--line); background: var(--sunk); color: var(--ink-soft); }
+select, input[type="search"] {
+  height: 38px; border: 1px solid var(--line-strong); border-radius: 9px;
+  background-color: var(--paper); color: var(--ink);
+}
+select { padding: 0 10px; font-weight: 550; }
+select:hover, input[type="search"]:hover { border-color: var(--ink); }
+.icon-btn { border-radius: 8px; color: var(--ink-soft); }
+.icon-btn:hover { background: var(--sunk); color: var(--ink); }
+
+/* The top bar: where you are, the privacy promise, light or dark */
+.site-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: var(--paper); }
+.site-header .wrap { display: flex; align-items: center; gap: 20px; min-height: 60px; }
+.brand-mark { width: 22px; height: 22px; }
+.brand h1 { font-size: 1rem; font-weight: 750; letter-spacing: -0.02em; }
+.steps {
+  display: flex; align-items: center; margin: 0 auto; padding: 0;
+  list-style: none; font-size: 0.8125rem; color: var(--ink-soft);
+}
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps li + li::before { content: ""; width: 28px; height: 1px; margin-inline: 6px; background: var(--line-strong); }
+.step-mark {
+  display: grid; place-items: center; width: 16px; height: 16px;
+  border: 1.5px solid var(--line-strong); border-radius: 50%;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+.step-mark svg {
+  width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.6;
+  stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+}
+.steps .is-done { color: var(--ink); }
+.steps .is-done .step-mark { border-color: var(--ink); }
+.steps .is-done svg { opacity: 1; }
+.steps .is-current { color: var(--ink); font-weight: 700; }
+.steps .is-current .step-mark { border-color: var(--ink); background: var(--ink); }
+.privacy {
+  padding: 5px 12px 5px 9px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.8125rem; color: var(--ink-soft); white-space: nowrap;
+}
+.theme-btn { width: 36px; height: 36px; color: var(--ink); }
+.theme-btn .icon { width: 18px; height: 18px; }
+.theme-btn .sun, html[data-theme="dark"] .theme-btn .moon { display: none; }
+html[data-theme="dark"] .theme-btn .sun { display: block; }
+
+/* The opening screen: what it does on the left, the proof on the right */
+body[data-state="empty"] main {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  column-gap: clamp(40px, 6vw, 96px); align-content: center; align-items: start;
+  padding-block: 48px 72px;
+}
+body[data-state="empty"] :is(.intro, .message-bar, .pane-files) { grid-column: 1; }
+body[data-state="empty"] .pane-files { margin-top: 36px; }
+body[data-state="empty"] .pane-work, body:not([data-state="empty"]) :is(.intro, .demo) { display: none; }
+body[data-state="empty"] .stage-add > h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.tagline span:first-child {
+  font-size: clamp(2.125rem, 1rem + 2.6vw, 3.375rem); font-weight: 650;
+  line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance;
+}
+.tagline span + span {
+  margin-top: 18px; font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  line-height: 1.35; letter-spacing: -0.01em;
+}
+.intro-text { max-width: 54ch; margin-top: 10px; font-size: 1rem; color: var(--ink-soft); }
+
+.drop-zone {
+  padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--sunk);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.drop-zone:hover { border-color: var(--ink); }
+.drop-zone.drag { border-color: var(--ink); background: var(--paper); outline: 2px solid var(--ink); outline-offset: 2px; }
+.drop-icon {
+  width: 40px; height: 40px; padding: 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--paper);
+}
+.drop-text { flex-basis: 200px; }
+.drop-title { font-weight: 650; }
+.drop-sub { font-size: 0.8125rem; color: var(--ink-soft); text-wrap: balance; } /* no file type left alone on a line */
+.drop-cta {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px;
+  border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 650;
+}
+.actions-row { align-items: center; margin-top: 14px; }
+.examples-label { margin-right: 4px; font-size: 0.875rem; color: var(--ink-soft); }
+
+/* The demo: two files in different orders and, under them, the table they make.
+   It plays by itself on a timer you do not see (initDemo); the label of the view on show is filled in. */
+.demo {
+  --rh: 40px; grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0;
+  padding: clamp(18px, 2.4vw, 32px); border-radius: 22px; background: var(--sunk);
+}
+.demo-steps { display: flex; align-items: center; gap: 20px; min-height: 36px; margin-bottom: 14px; }
+.demo-step {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 550;
+  color: var(--ink-soft); transition: color 0.3s;
+}
+.demo-step::before {
+  content: ""; width: 8px; height: 8px; border: 1.5px solid var(--mark, var(--line-strong)); border-radius: 50%;
+  background: var(--mark, transparent); transition: background-color 0.3s, border-color 0.3s;
+}
+.demo[data-view="side"] .demo-step:first-child, .demo[data-view="matched"] .demo-step:nth-child(2) {
+  --mark: var(--ink); color: var(--ink);
+}
+.demo-toggle { margin-left: auto; }
+.demo[data-paused] .demo-toggle .pause, .demo:not([data-paused]) .demo-toggle .play { display: none; }
+.demo-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.demo-table, .demo-result {
+  overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+  box-shadow: var(--lift); font-size: 0.875rem;
+}
+.demo-file {
+  display: flex; align-items: center; gap: 8px; height: 40px; padding-inline: 14px; white-space: nowrap;
+  background: color-mix(in srgb, var(--src) var(--tint), var(--paper)); font-size: 0.8125rem; font-weight: 650;
+}
+.demo-head, .demo-row {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center;
+  gap: 10px; height: var(--rh); padding-inline: 14px; white-space: nowrap;
+}
+.demo-head { height: 30px; background: var(--sunk); font-size: 0.75rem; color: var(--ink-soft); }
+/* the rows take their time finding a partner and fall back out of line faster */
+.demo-row { border-top: 1px solid var(--line); background: var(--paper); transition: transform 0.6s var(--ease); }
+.demo[data-view="matched"] .demo-row { transition-duration: 0.9s; }
+.demo-row span:first-child:not(:only-child) { font-weight: 650; } /* the ID, not a lone pay grade */
+.demo[data-view="matched"] .demo-moving .demo-row:nth-child(3) { transform: translateY(calc(var(--rh) * 2)); }
+.demo[data-view="matched"] .demo-moving .demo-row:nth-child(n + 4) { transform: translateY(calc(var(--rh) * -1)); }
+.demo[data-view="matched"] .demo-moving .demo-row:nth-child(4) { transition-delay: 0.07s; }
+.demo[data-view="matched"] .demo-moving .demo-row:nth-child(5) { transition-delay: 0.14s; }
+/* a bracket from the middle of each file, down to what the two of them make */
+.demo-join, .demo-result { grid-column: 1 / -1; }
+.demo-join { margin: 0 0 8px; font-size: 0.8125rem; font-weight: 550; color: var(--ink-soft); text-align: center; }
+.demo-join::before {
+  content: ""; display: block; height: 22px; margin: 0 calc(25% - 4px) 6px;
+  border: 1.5px solid var(--line-strong); border-top: 0; border-radius: 0 0 10px 10px;
+}
+.demo-result { position: relative; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.demo-result .demo-moving { border-left: 1px solid var(--line); }
+.demo-result .demo-moving :is(.demo-head, .demo-row) { grid-template-columns: minmax(0, 1fr); padding-right: 40px; }
+/* a mark belongs to a person's row, so it stays put while the pay grades move under it.
+   70px: the file name row and the heading row above the first person. */
+.demo-marks { position: absolute; z-index: 1; top: 70px; right: 12px; display: grid; grid-auto-rows: var(--rh); }
+.demo-marks span { display: grid; place-items: center; }
+.demo-marks .icon { grid-area: 1 / 1; width: 18px; height: 18px; transition: opacity 0.3s; }
+.demo-marks .alert { color: var(--warn); }
+.demo-marks .check { color: var(--ok); }
+.demo[data-view="side"] .demo-marks .check, .demo[data-view="matched"] .demo-marks .alert { opacity: 0; }
+.demo[data-view="matched"] .demo-marks .check { transition-delay: 0.55s; }
+.demo-verdict { min-height: 3em; margin-top: 18px; text-wrap: balance; }
+.demo[data-view="side"] [data-for="matched"], .demo[data-view="matched"] [data-for="side"] { display: none; }
+
+.site-footer { border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--ink-soft); }
+.site-footer .wrap { padding-block: 18px 24px; }
+
+@media (max-width: 900px) {
+  :root { --gutter: 24px; }
+  .privacy { display: none; }
+  body[data-state="empty"] main { grid-template-columns: minmax(0, 1fr); padding-block: 32px 56px; }
+  .demo { grid-column: 1; grid-row: auto; margin-top: 40px; }
+}
+@media (max-width: 640px) {
+  :root { --gutter: 16px; }
+  .site-header .wrap { flex-wrap: wrap; gap: 2px 12px; padding-block: 8px; }
+  .theme-btn { margin-left: auto; }
+  .steps { order: 3; flex: 1 0 100%; margin: 0 0 4px; }
+  .steps li + li::before { width: 18px; margin-inline: 2px; }
+  .steps li:not(.is-current) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .demo { --rh: 36px; padding: 14px; border-radius: 16px; }
+  .demo-stage { column-gap: 10px; }
+  .demo-table, .demo-result { font-size: 0.8125rem; }
+  .demo-file, .demo-head, .demo-row { gap: 6px; padding-inline: 10px; }
+}
+/* a finger needs a bigger target than a mouse pointer */
+@media (pointer: coarse), (max-width: 640px) {
+  .btn, .drop-cta, select, input[type="search"] { min-height: 44px; }
+  .theme-btn, .icon-btn { min-width: 44px; min-height: 44px; }
+}
